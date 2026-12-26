@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Tablero</title>
+<style>
+:root{color-scheme:light;--page:#f5f6f8;--s1:#fff;--ink:#191919;--ink2:#5c5c5c;--line:#e3e5e9;--none:#e9ebee;
+--c1:#257de0;--c2:#f47230;--c3:#00b894;--gris:#b4b8bf;--r1:#cce3fd;--r2:#9dc8f7;--r3:#519ced;--r4:#2370cd;--r5:#0f4a96}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101011;--s1:#191919;--ink:#efefef;--ink2:#a6a6a6;--line:#303033;--none:#2a2a2d;
+--c1:#338ced;--c2:#e76624;--c3:#00a888;--gris:#5b5f66;--r1:#0e3d7e;--r2:#1757ac;--r3:#2370cd;--r4:#519ced;--r5:#9dc8f7}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:17px;line-height:1.3;margin:0 0 2px}h3{font-size:14px;margin:14px 0 4px}
+p{margin:0 0 8px}.sub{color:var(--ink2);font-size:13.5px;margin-bottom:12px;max-width:75ch}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tile b{display:block;font-size:28px;line-height:1.15;font-weight:650}.tile span{display:block;font-size:13px;color:var(--ink2)}
+.prog{height:8px;border-radius:4px;background:var(--none);margin:8px 0 4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--c1);border-radius:4px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.gm{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+.seg button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:none;color:var(--ink);padding:6px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--s1);border-color:var(--ink)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--ink);font-family:inherit}
+.ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin:8px 0 0}.ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bar{display:grid;grid-template-columns:var(--lw,190px) 1fr 44px;gap:10px;align-items:center;font-size:13.5px;min-height:26px}
+.bar .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .t{display:flex;gap:2px;height:14px}.bar .t i{display:block;height:100%}.bar .t i:last-child{border-radius:0 4px 4px 0}
+.bar .v{font-variant-numeric:tabular-nums}
+.bar:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{text-align:right;padding:7px 9px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-weight:600;color:var(--ink2);white-space:normal;vertical-align:bottom}th:first-child,td:first-child,.iz{text-align:left}
+.chip{display:inline-flex;align-items:center;gap:6px}.chip i{width:11px;height:11px;border-radius:3px;flex:none}
+.foco{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.foco>div{border-top:3px solid var(--k);padding-top:10px}
+.foco ul{margin:6px 0 0;padding-left:18px}.foco li{margin-bottom:5px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--s1);font-size:13px;line-height:1.4;padding:7px 10px;border-radius:7px;max-width:270px;opacity:0;z-index:9;white-space:pre-line}
+.aviso{max-width:520px;margin:18vh auto;text-align:center}details summary{cursor:pointer;font-size:13.5px;color:var(--ink2)}
+.zona{cursor:pointer}.nota{font-size:13px;color:var(--ink2)}
+@media(max-width:860px){.tiles{grid-template-columns:1fr 1fr}.g2,.gm,.foco{grid-template-columns:minmax(0,1fr)}main{padding:16px 12px 40px}.card{padding:14px}.bar{--lw:128px!important}}
+</style>
+</head>
+<body>
+<main id="app"><div class="aviso"><p>Cargando…</p></div></main>
+<div id="tip" role="status"></div>
+<script>
+// Datos públicos: barrios y veredas (cartografía municipal), habitantes por barrio (Alcaldía, información 2023)
+// y votos del Concejo 2023 por puesto (Registraduría). No contiene datos de personas de la campaña.
+const BARRIOS=[{"b":"Las Vegas","z":1,"hab":31},{"b":"Bosques de Zúñiga","z":2,"hab":4787},{"b":"El Portal","z":2,"hab":4817},{"b":"Jardines","z":2,"hab":3703},{"b":"Pontevedra","z":2,"hab":3124},{"b":"San Marcos","z":2,"hab":2906},{"b":"Villagrande","z":2,"hab":5293},{"b":"Alto de Misael","z":3,"hab":4830},{"b":"La Sebastiana","z":3,"hab":5017},{"b":"Las Flores","z":3,"hab":4304},{"b":"Las Orquídeas","z":3,"hab":5656},{"b":"Uribe Ángel","z":3,"hab":8814},{"b":"El Esmeraldal","z":4,"hab":6475},{"b":"Loma del Atravesado","z":4,"hab":2243},{"b":"Zúñiga","z":4,"hab":6350},{"b":"El Chocho","z":5,"hab":909},{"b":"La Inmaculada","z":5,"hab":8316},{"b":"La Pradera","z":5,"hab":7714},{"b":"Loma de las Brujas","z":5,"hab":5806},{"b":"El Chinguí","z":6,"hab":7009},{"b":"El Salado","z":6,"hab":5569},{"b":"La Mina","z":6,"hab":9427},{"b":"San José","z":6,"hab":9691},{"b":"San Rafael","z":6,"hab":10413},{"b":"El Dorado","z":7,"hab":13420},{"b":"El Trianón","z":7,"hab":8302},{"b":"La Paz","z":7,"hab":10340},{"b":"Las Antillas","z":7,"hab":2521},{"b":"Loma del Barro","z":7,"hab":18323},{"b":"Alcalá","z":8,"hab":7857},{"b":"Las Casitas","z":8,"hab":631},{"b":"Milán Vallejuelos","z":8,"hab":9443},{"b":"La Primavera","z":8,"hab":1348},{"b":"Mesa","z":9,"hab":10615},{"b":"Obrero","z":9,"hab":5376},{"b":"Bucarest","z":9,"hab":1907},{"b":"La Magnolia","z":9,"hab":5469},{"b":"Los Naranjos","z":9,"hab":4933},{"b":"Centro","z":9,"hab":4929},{"b":"Escobero","z":10,"hab":1047},{"b":"Santa Catalina","z":10,"hab":532},{"b":"El Vallano","z":11,"hab":1911},{"b":"Las Palmas","z":12,"hab":3026},{"b":"Pantanillo","z":13,"hab":776},{"b":"Perico","z":13,"hab":417}];
+const POLIGONOS=[["La Primavera","2049 3244,-22 -20,-29 -7,-47 45,62 64,68 -45"],["La Mina","2383 3165,5 -20,-7 0,6 -11,-7 -8,0 -33,6 -27,-1 -56,-28 11,-11 -21,-26 12,-14 -12,0 31,6 12,-10 35,0 0,34 44,0 0,17 14,-2 22,-12 19,0 0,18 6,15 21"],["El Salado","2416 3146,2 -18,12 -13,-8 -23,40 -31,14 -44,-2 -31,12 -13,-6 -16,9 -38,-4 -21,0 -3,1 -7,0 -1,15 -22,1 -1,4 -7,1 -1,1 -1,1 -8,0 -3,1 -1,-1 1,-6 2,-4 -15,-17 21,-12 35,7 52,-11 27,-13 8,-2 0,-8 -1,4 6,-8 7,-19 2,-10 -9,-9 14,-5 -3,2 26,6 1,-2 40,-16 9,-6 27,0 33,7 8,-6 11,7 0,-5 20,11 -19"],["La Inmaculada","2626 3267,14 -2,7 -29,-26 -10,-9 13,-30 13,14 -4"],["La Inmaculada","2626 3267,-34 1,-26 17,-15 24,-37 7,2 21,-16 3,0 11,-32 9,-8 -19,-23 4,-10 7,4 8,-18 12,16 28,32 -5,2 12,20 -8,3 7,7 17,20 -13,14 18,13 -6,30 -37,0 0,60 -6,-17 -38,-12 -50"],["Las Vegas","2340 3708,-78 -80,-39 -57,-70 -102,-47 -55,0 0,-12 -12,-81 -76,-62 -64,-26 -28,-25 30,32 32,19 89,12 25,162 125,36 41,72 110,83 67,19 25,0 0,6 -15,31 -10"],["Bosques de Zúñiga","2412 3671,-11 -11,-15 -29,-11 -2,-6 0,-3 15,-28 25,7 21,-5 18,32 45,21 -22,9 -49"],["Los Naranjos","2397 3441,-1 -22,-10 -17,8 -26,-3 -21,3 -38,-4 0,-44 32,-8 23,-27 21,8 12,-5 4,82 32"],["Pontevedra","2369 3629,6 0,9 -73,12 -23,0 -7,-10 -3,-2 11,-55 -18,-5 9,-32 3,12 27,29 38,10 29,18 12"],["El Portal","2203 3440,-50 29,70 102,23 -18,-16 -20,7 -19,-7 -28"],["Villagrande","2369 3629,-8 5,-18 -12,-10 -29,-29 -38,-23 21,19 13,-38 39,78 80,5 -18,-7 -21,28 -25"],["Loma del Barro","2049 3244,14 -9,-3 -11,23 -64,10 -9,-13 -29,12 -3,-9 -27,12 3,-2 -10,-1 -13,0 0,-14 10,-7 -9,-23 1,4 -23,-20 6,-6 -17,-24 26,-45 10,-18 26,-15 3,3 14,-13 40,20 31,25 13,10 10,29 4,29 7"],["Alto de Misael","2432 3589,22 -4,5 -24,8 -5,36 -35,14 -30,-14 -8,-21 2,0 0,-16 -4,-22 20,15 1,-33 56,5 11,-12 20"],["El Trianón","2202 3061,6 -12,-24 7,-8 21,-17 5,-5 14,-24 -7,1 -14,-9 1,5 -18,-12 1,0 15,-22 11,2 10,-12 -3,9 27,-12 3,13 29,-10 9,6 3,-6 10,57 32,11 -15,6 3,-6 11,8 -8,18 28,0 0,2 2,20 -23,-5 -12,18 -18,-2 -15,-11 -3,-12 -22,-13 3,-3 -7"],["Las Flores","2400 3533,23 -27,13 -36,0 0,-2 -6,1 7,-14 4,-6 -10,4 -15,-22 -9,-1 0,-10 37,-4 12,14 36,0 7"],["Uribe Ángel","2444 3501,22 -20,16 4,0 0,21 -2,16 -9,21 -52,-13 6,-14 -18,-20 13,-7 -17,-42 16,5 10,-52 9,22 9,-4 15,6 10,14 -4,-1 -7,2 6,0 0,-13 36,-23 27,15 -4"],["Las Casitas","1959 3203,-34 31,26 28,47 -45,-29 -4"],["La Pradera","2626 3267,-30 -19,-14 4,-17 -27,19 -12,-4 -15,8 -10,30 -16,-38 -39,-22 14,2 7,-16 15,11 11,-4 5,-53 13,-44 65,-27 15,-24 31,3 8,-12 0,-3 38,46 -10,23 -4,8 19,32 -9,0 -11,16 -3,-2 -21,37 -7,15 -24,26 -17"],["Loma de las Brujas","2580 3133,-21 -51,-14 -3,-14 1,2 13,-20 -1,0 25,-15 1,0 0,-9 -10,-12 8,15 12,-3 15,-21 15,8 7,-20 12,-26 -5,2 14,-11 24,-30 30,-7 39,6 38,4 0,12 0,-3 -8,24 -31,27 -15,44 -65,53 -13,4 -5,-11 -11,16 -15,-2 -7"],["El Chinguí","2498 3118,0 0,15 -1,0 -25,20 1,-2 -13,14 -1,-34 -16,1 -22,-15 -17,7 -18,-7 -1,-3 -16,10 -2,0 0,11 -6,-13 -10,1 -9,18 -5,-14 -48,-22 -11,0 -3,1 -7,0 -1,15 -22,1 -1,4 -7,1 -1,1 -1,1 -8,1 -4,-1 1,0 3,-1 8,-1 1,-1 1,-4 7,-1 1,-15 22,0 1,-1 7,0 3,4 21,-9 38,6 16,-12 13,2 31,-14 44,-40 31,8 23,-12 13,-2 18,14 26,26 5,20 -12,-8 -7,21 -15,3 -15,-15 -12,12 -8"],["Mesa","2311 3393,27 -21,8 -23,44 -32,-6 -38,-45 21,-10 -16,-32 21,-5 -25,-2 -2,2 2,-2 -2,-14 -11,-5 19,8 16,0 0,-17 14"],["El Chocho","2728 3345,0 -12,17 -24,-5 -9,-20 5,-9 6,1 9,-22 9,-46 9,-3 -10,23 -4,0 -17,33 -16,-7 -9,25 -25,-15 -20,-10 -37,-34 39,-9 -3,-7 29,-14 2,-25 24,12 50,56 10,31 -10"],["La Magnolia","2396 3526,-14 -36,4 -12,-36 -16,-10 23,-52 -16,5 55,0 0,-1 4,32 -3,5 -9,55 18,2 -11"],["Obrero","2386 3478,10 -37,-82 -32,-18 30,54 23"],["Jardines","2304 3555,-12 -27,-5 -5,-16 4,3 9,-28 17,-23 18,39 57,38 -39,-19 -13"],["San Marcos","2287 3523,-12 -41,-39 -62,-33 20,27 46,7 28,-7 19,16 20,28 -17,-3 -9"],["Zúñiga","2802 3455,-33 2,0 0,-25 34,-16 9,-42 -9,-13 -16,-33 0,-3 9,-10 -3,-10 14,-15 0,-5 11,-18 1,-7 11,-40 0,-65 38,-8 5,-5 24,-22 4,0 31,-17 31,-14 9,11 11,51 -32,21 -2,16 -24,43 -23,78 -13,31 -32,28 -6,-7 -8,5 -5,26 3,25 -13,45 11,57 -20,14 3,-23 -31,-5 12,-15 4"],["San Rafael","2339 3177,12 -19,2 -22,-17 -14,0 0,-34 -44,0 0,10 -35,-6 -12,-13 -35,-20 22,8 14,-10 -4,-20 17,16 20,-7 3,10 4,-18 8,-7 -14,-17 15,4 19,20 21,0 18,17 10,-14 19,14 13,9 -5,2 13,29 26"],["Las Antillas","2255 3168,14 -19,-17 -10,0 -18,-20 -21,-4 -19,-17 6,0 0,1 -20,-10 -6,-31 68,3 7,13 -3,12 22,11 3,2 15,-18 18,5 12,-20 23,16 -3,19 11"],["Milán Vallejuelos","2196 3359,-83 -54,-32 -24,-68 45,81 76,16 -18"],["Alcalá","2203 3440,33 -20,-35 -57,-5 -4,-86 25,-16 18,12 12,0 0,47 55"],["El Dorado","2271 3286,5 -19,33 -52,-29 -26,-2 -13,-9 5,-14 -13,-41 66,-26 12,-37 37,-38 22,83 54,5 4,16 -26,17 27,16 -10,-9 -18,9 -12,-5 -7"],["Centro","2293 3524,-5 -55,8 -30,18 -30,5 -4,-8 -12,-49 -77,17 -14,0 0,-8 -16,-26 31,5 7,-9 12,9 18,-16 10,-17 -27,-16 26,35 57,39 62,12 41,5 5,1 -4"],["San José","2384 3279,7 -39,30 -30,11 -24,-2 -14,-14 -26,-22 0,-11 19,-11 39,-15 -21,-18 -6,-30 38,-33 52,14 11,2 2,-2 -2,2 2,5 25,32 -21,10 16"],["Las Orquídeas","2432 3589,-13 0,12 -20,-5 -11,33 -56,-15 -1,-29 28,-15 4,-4 0,-12 23,-9 73,11 2,15 29,14 -9,17 -31"],["La Sebastiana","2486 3406,-3 -7,-20 8,-2 -12,-32 5,-16 -28,18 -12,-4 -8,10 -7,-46 10,3 21,-8 26,10 17,1 22,52 -9,-5 -10"],["La Paz","2214 3234,-19 -11,-16 3,-2 -2,0 0,-18 -28,-8 8,6 -11,-6 -3,-11 15,-57 -32,6 -10,-6 -3,-23 64,3 11,-14 9,32 37,32 24,38 -22,37 -37"],["El Esmeraldal","2673 3475,0 -10,-27 -7,-7 -23,-23 -13,16 -31,-2 -12,-60 6,0 0,-30 37,-21 52,-16 9,14 8,-14 30,-36 35,65 -38,40 0,7 -11,18 -1,5 -11,15 0,10 -14,10 3,3 -9"],["Loma del Atravesado","2769 3457,0 0,33 -2,-5 -19,18 -7,5 5,21 -16,-5 -23,-6 4,-7 -16,-12 -2,-37 12,-17 -40,-29 -8,-28 -4,-31 10,-56 -10,17 38,2 12,-16 31,23 13,7 23,27 7,0 10,13 16,42 9,16 -9"],["Bucarest","2350 3462,-54 -23,-3 6,-4 2,-1 22,7 0,45 16"],["Perico","4028 3795,-20 -236,101 -63,-77 -96,-199 37,-260 72,76 52,0 0,5 4,0 0,46 99,-269 102,50 136,106 21"],["Pantanillo","3974 3108,-143 108,-143 -14,16 84,157 21,-28 130,199 -37,77 96,-101 63,20 236,27 45,246 -24,74 -119,-85 -67,21 -104,188 -112,32 -106,-48 -147,-229 60,-211 -157"],["Escobero","2689 3200,34 -62,45 31,248 -146,49 27,42 -417,39 -241,-44 -76,-84 110,43 4,-29 104,-40 0,-10 59,-68 102,68 -102,10 -59,40 0,-138 -26,-234 235,1 1,0 0,-1 -1,-33 34,0 -1,1 -3,16 5,20 7,2 -3,5 -2,0 0,-5 2,-2 3,-20 -7,-16 -5,-1 3,0 1,-48 38,-13 7,-27 10,-15 13,0 0,-6 1,0 0,-8 0,-6 141,0 0,76 146,0 0,2 119"],["El Vallano","2211 3087,0 0,82 -91,109 63,80 -207,141 -99,-44 62,-13 7,-27 10,-29 14,8 0,0 0,6 -1,0 0,15 -13,27 -10,13 -7,48 -38,0 -1,1 -3,16 5,20 7,2 -3,5 -2,0 0,-5 2,-2 3,-20 -7,-16 -5,-1 3,0 1,33 -34,1 1,0 0,-1 -1,234 -235,138 26,-40 0,-10 59,-68 102,68 -102,10 -59,40 0,29 -104,-43 -4,84 -110,-143 -208,-296 38,-95 -138,-157 176,-199 66,-34 564,-147 231,61 27,0 0"],["Santa Catalina","3196 3410,-13 -78,-126 19,49 -273,-41 -28,-49 -27,-248 146,-45 -31,-34 62,26 57,-71 81,98 -37,-13 46,108 51,-34 98,185 24"],["Las Palmas","3654 3565,0 0,-5 -4,0 0,-76 -52,260 -72,28 -130,-157 -21,-16 -84,143 14,143 -108,-148 -15,-1 -96,-158 -1,-27 -59,66 -76,-51 -52,0 0,-138 -114,0 0,-6 -41,-50 35,0 0,-149 -58,0 0,-59 -87,-146 89,-42 417,41 28,-49 273,126 -19,13 78,188 125,-43 23,52 229,38 -21,269 -102"]];
+const PUESTOS=[{"c":"02-02","n":"Liceo Francisco Restrepo Molina","v":7596,"l":2416,"m":296,"x":2298,"y":3414,"z":9,"b":"Centro","a":0},{"c":"01-02","n":"Col. Unid. Educ. San Marcos","v":7337,"l":1809,"m":207,"x":2256,"y":3522,"z":2,"b":"San Marcos","a":0},{"c":"02-01","n":"IE Marceliano Vélez","v":6534,"l":1868,"m":186,"x":2264,"y":3458,"z":9,"b":"Centro","a":0},{"c":"06-02","n":"Institución Universitaria de Envigado","v":8157,"l":2397,"m":177,"x":2384,"y":3190,"z":6,"b":"San José","a":0},{"c":"06-03","n":"IE El Salado","v":3159,"l":1155,"m":176,"x":2434,"y":3066,"z":6,"b":"El Salado","a":0},{"c":"05-03","n":"IE La Paz","v":6031,"l":1770,"m":166,"x":2122,"y":3246,"z":7,"b":"La Paz","a":0},{"c":"04-03","n":"Esc. Fernando González","v":6377,"l":1884,"m":161,"x":2270,"y":3352,"z":9,"b":"Centro","a":0},{"c":"03-01","n":"IE San Vicente de Paúl","v":6882,"l":1867,"m":154,"x":2421,"y":3335,"z":5,"b":"La Pradera","a":0},{"c":"04-04","n":"IE Manuel Uribe Ángel (MUA)","v":6076,"l":1630,"m":151,"x":2204,"y":3412,"z":8,"b":"Alcalá","a":0},{"c":"05-05","n":"IE La Paz, sede John F. Kennedy","v":4923,"l":1395,"m":149,"x":2176,"y":3302,"z":7,"b":"El Dorado","a":0},{"c":"05-01","n":"Polideportivo Sur de Envigado","v":4894,"l":1515,"m":96,"x":2002,"y":3292,"z":8,"b":"La Primavera","a":0},{"c":"90-01","n":"José Manuel Restrepo Vélez","v":4998,"l":1142,"m":95,"x":2174,"y":3428,"z":8,"b":"Alcalá","a":0},{"c":"04-01","n":"Escuela Pío XII","v":4076,"l":1010,"m":87,"x":2366,"y":3306,"z":9,"b":"Mesa","a":0},{"c":"05-02","n":"Urb. Multifamiliar Señorial","v":3450,"l":918,"m":86,"x":2042,"y":3192,"z":7,"b":"Loma del Barro","a":0},{"c":"04-02","n":"CDI El Dorado","v":3658,"l":958,"m":85,"x":2264,"y":3290,"z":7,"b":"El Dorado","a":1},{"c":"01-01","n":"Col. La Salle de Envigado","v":7208,"l":1248,"m":78,"x":2384,"y":3616,"z":3,"b":"Las Orquídeas","a":0},{"c":"06-01","n":"IE Comercial de Envigado","v":4482,"l":1333,"m":73,"x":2294,"y":3070,"z":6,"b":"San Rafael","a":0},{"c":"03-02","n":"IE Darío de Bedout","v":2305,"l":569,"m":57,"x":2430,"y":3356,"z":5,"b":"La Inmaculada","a":0},{"c":"06-04","n":"Col. Cumbres","v":5265,"l":735,"m":52,"x":2580,"y":3360,"z":5,"b":"La Inmaculada","a":0},{"c":"05-04","n":"IE Leticia Arango de Avendaño","v":2597,"l":629,"m":46,"x":2108,"y":3268,"z":7,"b":"La Paz","a":0},{"c":"01-03","n":"Ctro. de Encuentro Ciudadano San Marcos","v":1712,"l":392,"m":45,"x":2230,"y":3500,"z":2,"b":"El Portal","a":1},{"c":"03-03","n":"IE María Poussepin","v":1307,"l":410,"m":43,"x":2460,"y":3424,"z":3,"b":"Uribe Ángel","a":0},{"c":"04-05","n":"IE Alejandro Vélez Barrientos","v":1087,"l":289,"m":32,"x":2148,"y":3402,"z":8,"b":"Alcalá","a":0},{"c":"02-03","n":"IE Normal Superior de Envigado","v":1399,"l":427,"m":25,"x":2360,"y":3346,"z":9,"b":"Los Naranjos","a":0},{"c":"02-04","n":"Colegio Colombo Británico","v":1100,"l":193,"m":24,"x":2312,"y":3542,"z":2,"b":"Pontevedra","a":0},{"c":"05-06","n":"Cancha La Merced","v":1055,"l":262,"m":22,"x":2218,"y":3298,"z":7,"b":"El Dorado","a":0},{"c":"01-04","n":"Colegio Benedictino de Santa María","v":944,"l":102,"m":11,"x":2494,"y":3610,"z":4,"b":"Zúñiga","a":0},{"c":"99-01","n":"Las Palmas, Centro de Salud","v":2060,"l":1036,"m":10,"x":3300,"y":3030,"z":12,"b":"Las Palmas","a":0},{"c":"05-07","n":"Colegio Gimnasio Integral Santa Ana","v":103,"l":24,"m":5,"x":2184,"y":3224,"z":7,"b":"Las Antillas","a":0},{"c":"06-05","n":"Colegio Franciscano Palermo de San José","v":149,"l":25,"m":2,"x":2938,"y":3322,"z":10,"b":"Santa Catalina","a":0},{"c":"98-01","n":"Cárcel Municipal de Envigado","v":23,"l":12,"m":2,"x":2234,"y":3392,"z":9,"b":"Centro","a":0},{"c":"99-02","n":"Pantanillo, IE Martín Eduardo Ríos Llanos","v":326,"l":224,"m":1,"x":4166,"y":3734,"z":13,"b":"Pantanillo","a":0}];
+
+const CONFIG={api:"PEGAR_AQUI_LA_URL_DE_GOOGLE",meta:3500};
+
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(n,d=0)=>n.toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fila=n=>n<0?'1 a 4':num(n);
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const mes=k=>/^\d/.test(k)?MES[+k.slice(5,7)-1]+' '+k.slice(0,4):k;
+const dia=f=>/^\d/.test(f)?+f.slice(8,10)+' '+mes(f):f;
+const URB=[2,3,4,5,6,7,8,9];
+const NOMZ={1:'Las Vegas',2:'El Portal, San Marcos',3:'Las Flores, La Sebastiana',4:'Zúñiga, El Esmeraldal',5:'La Pradera, La Inmaculada',6:'San Rafael, La Mina, El Salado',7:'El Dorado, La Paz, Loma del Barro',8:'Alcalá, Milán Vallejuelos',9:'La Magnolia, Mesa, Centro',10:'El Escobero, Santa Catalina',11:'El Vallano',12:'Las Palmas',13:'Pantanillo, Perico'};
+const LECT={
+ recuperar:{t:'Recuperar votos de Mora',c:'var(--c2)',d:'En 2023 se votó por Mora más que el promedio, pero hoy hay pocos apoyos registrados.'},
+ cuidar:{t:'Cuidar y pedir referidos',c:'var(--c3)',d:'La base de hoy y el voto de 2023 están por encima del promedio.'},
+ convertir:{t:'Asegurar el voto',c:'var(--c1)',d:'Hay muchos apoyos registrados, pero el voto de 2023 fue bajo. Hay que verificar que voten en Envigado.'},
+ probar:{t:'Probar con pocos líderes',c:'var(--gris)',d:'La base y el voto de 2023 están por debajo del promedio.'}};
+const POL=POLIGONOS.map(([b,s])=>{let x=0,y=0;return{b,p:s.split(',').map(t=>{const[a,c]=t.split(' ').map(Number);x+=a;y+=c;return[x,y]})}});
+const ZB={};BARRIOS.forEach(b=>ZB[b.b]=b);
+let D,Z,capa='foco',vista='urbana',sel=null,modoL='d',timer;
+
+function calcular(){
+ Z={};BARRIOS.forEach(b=>{const z=Z[b.z]=Z[b.z]||{z:b.z,hab:0,ap:0,m:0,l:0,v:0,bs:[],ps:[]};z.hab+=b.hab;z.bs.push(b)});
+ for(const k in Z){Z[k].mask=D.zonas[k]<0;Z[k].ap=Math.max(0,D.zonas[k]||0)}
+ PUESTOS.forEach(p=>{const z=Z[p.z];z.m+=p.m;z.l+=p.l;z.v+=p.v;z.ps.push(p)});
+ const u=URB.map(k=>Z[k]),s=f=>u.reduce((a,z)=>a+z[f],0);
+ const P={ap:s('ap')/s('hab')*1000,m:s('m')/s('v')*100};
+ for(const k in Z){const z=Z[k];z.d=z.ap/z.hab*1000;z.pm=z.v?z.m/z.v*100:null;
+  if(URB.includes(+k))z.lec=z.d>=P.ap?(z.pm>=P.m?'cuidar':'convertir'):(z.pm>=P.m?'recuperar':'probar')}
+ Z.P=P}
+const urb=()=>URB.map(k=>Z[k]);
+
+function tip(e,t){const T=$('#tip');if(!t){T.style.opacity=0;return}T.textContent=t;T.style.opacity=1;const r=T.getBoundingClientRect();
+ T.style.left=Math.max(6,Math.min(innerWidth-r.width-6,e.clientX+14))+'px';T.style.top=(e.clientY+r.height+24>innerHeight?e.clientY-r.height-12:e.clientY+16)+'px'}
+document.addEventListener('pointermove',e=>{const o=e.target.closest('[data-t]');tip(e,o&&o.dataset.t)});
+document.addEventListener('scroll',()=>tip(null),true);
+
+const RAMPA=['var(--r1)','var(--r2)','var(--r3)','var(--r4)','var(--r5)'];
+const CAPAS={
+ foco:{n:'Dónde poner énfasis'},
+ base:{n:'Apoyos de hoy',cor:[2,3,4,6],u:'apoyos por cada 1.000 habitantes',f:z=>z.d,dec:1},
+ barrio:{n:'Apoyos por barrio',cor:[5,15,30,60],u:'apoyos registrados',dec:0},
+ voto:{n:'Voto a Mora en 2023',cor:[1.75,2,2.25,2.5],u:'% de los votos válidos',f:z=>z.pm,dec:1}};
+const paso=(v,c)=>RAMPA[c.filter(x=>v>=x).length];
+function color(b){const z=Z[ZB[b].z],c=CAPAS[capa];
+ if(capa==='foco')return z.lec?LECT[z.lec].c:'var(--none)';
+ if(capa==='barrio'){const v=D.barrios[b]||0;return v?paso(v<0?1:v,c.cor):'var(--none)'}
+ if(z.z===1||z.mask)return'var(--none)';const v=c.f(z);return v==null||(!z.ap&&capa==='base')?'var(--none)':paso(v,c.cor)}
+function mapa(){
+ const T=([x,y])=>[x,-y*1.0055];
+ const vb=vista==='urbana'?[1775,-3815,1180,900]:[1850,-4010,2730,2040],k=vb[2]/1180;
+ let pol='',bor='',eti='',pts='';const cu={};
+ const quien=vista==='urbana'?POL.filter(p=>ZB[p.b].z<10||1):POL;
+ quien.forEach(o=>{const z=ZB[o.b].z,P=o.p.map(T),v=D.barrios[o.b]||0,zz=Z[z];
+  const t=`${o.b} · zona ${z}\n${v?fila(v)+' apoyos':'Sin apoyos registrados'} · ${num(ZB[o.b].hab)} habitantes`+(zz.lec?`\nZona: ${LECT[zz.lec].t.toLowerCase()}`:'');
+  pol+=`<path class="zona" data-z="${z}" data-t="${esc(t)}" d="M${P.map(p=>p.map(n=>n.toFixed(0)).join()).join('L')}Z" fill="${color(o.b)}" stroke="var(--s1)" stroke-width="${2*k}" stroke-opacity=".75"/>`;
+  P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=p.join(),b=q.join(),key=z+'|'+(a<b?a+' '+b:b+' '+a);cu[key]=(cu[key]||0)+1})});
+ for(const e in cu)if(cu[e]===1){const[z,s]=e.split('|'),[a,b]=s.split(' ');bor+=`M${a}L${b}`;if(sel==z)eti+=`<path d="M${a}L${b}" stroke="var(--ink)" stroke-width="${7*k}" stroke-linecap="round"/>`}
+ if(capa==='voto')[...PUESTOS].sort((a,b)=>b.m-a.m).forEach(p=>{const[x,y]=T([p.x,p.y]);
+  pts+=`<circle cx="${x}" cy="${y}" r="${Math.max(5,Math.sqrt(p.m)*2.1)*k}" fill="var(--c2)" fill-opacity=".85" stroke="var(--s1)" stroke-width="${2*k}" data-t="${esc(`${p.n}\n${num(p.m)} votos por Mora (${num(p.m/p.v*100,1)} % de los válidos)\n${num(p.l)} votos liberales${p.a?'\nUbicación aproximada':''}`)}"/>`});
+ (vista==='urbana'?[1,2,3,4,5,6,7,8,9]:[10,11,12,13]).forEach(z=>{let A=0,X=0,Y=0;POL.filter(o=>ZB[o.b].z===z).forEach(o=>{let a=0,x=0,y=0;const P=o.p;P.forEach((p,i)=>{const q=P[(i+1)%P.length],c=p[0]*q[1]-q[0]*p[1];a+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c});A+=a;X+=x/3;Y+=y/3});
+  const[x,y]=T([X/A,Y/A]);
+  eti+=`<g transform="translate(${x} ${y})" pointer-events="none"><circle r="${23*k}" fill="var(--s1)" stroke="var(--ink)" stroke-width="${1.5*k}"/><text text-anchor="middle" dy=".36em" font-size="${27*k}" font-weight="650">${z}</text></g>`});
+ $('#mapa').innerHTML=`<svg viewBox="${vb.join(' ')}" role="img" aria-label="Mapa de Envigado por zonas: ${esc(CAPAS[capa].n)}"><g>${pol}</g><path d="${bor}" fill="none" stroke="var(--ink)" stroke-opacity=".6" stroke-width="${3*k}" stroke-linecap="round" pointer-events="none"/>${pts}<g pointer-events="none" fill="none">${eti}</g></svg>`;
+ const c=CAPAS[capa];let L;
+ if(capa==='foco')L=Object.values(LECT).map(l=>`<span><i style="background:${l.c}"></i>${l.t}</span>`).join('')+'<span><i style="background:var(--none)"></i>Sin lectura</span>';
+ else{const f=x=>num(x,c.dec===1&&x%1?(x*10%1?2:1):0);L=RAMPA.map((r,i)=>`<span><i style="background:${r}"></i>${i===0?'menos de '+f(c.cor[0]):i===4?f(c.cor[3])+' o más':f(c.cor[i-1])+' a '+f(c.cor[i])}</span>`).join('')+`<span>${c.u}</span>`+(capa==='voto'?'<span><i style="background:var(--c2);border-radius:50%"></i>Puesto de votación, según votos por Mora</span>':'')+'<span><i style="background:var(--none)"></i>Sin dato o muy pocos</span>'}
+ $('#leymapa').innerHTML=L;
+ document.querySelectorAll('.zona').forEach(p=>p.onclick=()=>{sel=sel==p.dataset.z?null:p.dataset.z;mapa();detalle()});
+ document.querySelectorAll('#capas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===capa));
+ document.querySelectorAll('#vistas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vista))}
+function detalle(){const el=$('#detalle');
+ if(!sel){el.innerHTML='<h3>Elige una zona</h3><p class="nota">Toca una zona del mapa para ver sus barrios, sus puestos de votación y cuántos votos sacó Mora allí en 2023.</p>'+
+  '<div class="seg">'+Object.keys(NOMZ).map(z=>`<button data-z="${z}">Zona ${z}</button>`).join('')+'</div>';el.querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=b.dataset.z;if(+sel>9)vista='todo';mapa();detalle()});return}
+ const z=Z[sel],bs=[...z.bs].map(b=>({...b,n:D.barrios[b.b]||0}));if(+sel===7&&D.barrios['Señorial'])bs.push({b:'Señorial (sector)',n:D.barrios['Señorial']});
+ bs.sort((a,b)=>b.n-a.n);
+ el.innerHTML=`<h3>Zona ${sel}: ${NOMZ[sel]}</h3>${z.lec?`<p class="chip"><i style="background:${LECT[z.lec].c}"></i>${LECT[z.lec].t}</p>`:''}
+ <p class="nota">${z.mask?'1 a 4':num(z.ap)} apoyos, ${num(z.hab)} habitantes. ${z.v?`En sus puestos Mora sacó ${num(z.m)} votos (${num(z.pm,1)} %) y la lista liberal ${num(z.l)}.`:'Sin puesto de votación en 2023.'}</p>
+ <table><tr><th>Barrio</th><th>Apoyos</th><th>Habitantes</th></tr>${bs.map(b=>`<tr><td>${esc(b.b)}</td><td>${fila(b.n)}</td><td>${b.hab?num(b.hab):''}</td></tr>`).join('')}</table>
+ ${z.ps.length?`<h3>Puestos de votación en 2023</h3><table><tr><th>Puesto</th><th>Mora</th></tr>${[...z.ps].sort((a,b)=>b.m-a.m).map(p=>`<tr><td style="white-space:normal">${esc(p.n)}</td><td>${num(p.m)}</td></tr>`).join('')}</table>`:''}
+ <div class="seg" style="margin-top:12px"><button>Ver todas las zonas</button></div>`;
+ el.querySelector('.seg button').onclick=()=>{sel=null;mapa();detalle()}}
+
+const barra=(n,partes,max,v,t)=>`<div class="bar" data-t="${esc(t)}"><span class="n">${esc(n)}</span><span class="t">${partes.filter(p=>p[0]).map(p=>`<i style="width:${p[0]/max*100}%;background:${p[1]}"></i>`).join('')}</span><span class="v">${v}</span></div>`;
+function lideres(){
+ const mora=D.lideres.find(l=>l.tipo==='mora');
+ const R=D.lideres.filter(l=>l.tipo==='lider').sort((a,b)=>b[modoL]-a[modoL]||b.d-a.d),T=R.slice(0,15),max=T[0]?T[0][modoL]:1;
+ $('#lid').innerHTML=T.map(l=>{const t=`${l.n}\n${l.d} directos, ${l.red} en toda su red\n${l.conf} de sus directos confirman asistencia\n${l.rec} nuevos en los últimos 30 días`;
+  return barra(l.n,modoL==='d'?[[l.hist,'var(--c1)'],[l.propio,'var(--c2)'],[l.emp,'var(--c3)'],[l.d-l.hist-l.propio-l.emp,'var(--gris)']]:[[l.red,'var(--c1)']],max,num(l[modoL]),t)}).join('');
+ $('#leylid').innerHTML=modoL==='d'?'<span><i style="background:var(--c1)"></i>Red histórica</span><span><i style="background:var(--c2)"></i>Voto propio</span><span><i style="background:var(--c3)"></i>Empleado</span>':'<span>Suma a quienes trajo cada líder y a quienes trajo su gente. Una persona puede contar en varias redes.</span>';
+ $('#notalid').textContent=mora?`Bernardo Mora queda fuera de la gráfica porque es la red de origen: tiene ${num(mora.d)} apoyos directos (${num(mora.d/D.total*100)} % de la base), sin otro líder asignado en la hoja.`:'';
+ document.querySelectorAll('#modol button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===modoL));
+ const N=[...D.lideres].filter(l=>l.tipo==='lider'&&l.rec).sort((a,b)=>b.rec-a.rec).slice(0,8);
+ $('#rec').innerHTML=N.length?N.map(l=>barra(l.n,[[l.rec,'var(--c1)']],N[0].rec,num(l.rec),`${l.n}\n${l.rec} apoyos en los últimos 30 días`)).join(''):'<p class="nota">Nadie ha registrado apoyos en los últimos 30 días.</p>'}
+function columnas(ks,vals,alto=170){const w=560,b=w/ks.length,m=Math.max(...vals);
+ return`<svg viewBox="0 0 ${w} ${alto+46}" role="img" aria-label="Apoyos registrados por mes">${ks.map((k,i)=>{const h=vals[i]/m*alto,x=i*b+Math.max(4,(b-54)/2),an=Math.min(54,b-8),y=22+alto-h;
+ return`<g data-t="${esc(mes(k)+'\n'+num(vals[i])+' apoyos')}"><rect x="${i*b}" y="0" width="${b}" height="${alto+46}" fill="transparent"/><path d="M${x} ${22+alto}V${y+Math.min(4,h)}q0 -${Math.min(4,h)} 4 -${Math.min(4,h)}h${an-8}q4 0 4 ${Math.min(4,h)}V${22+alto}z" fill="var(--c1)"/><text x="${x+an/2}" y="${y-6}" text-anchor="middle" font-size="14">${num(vals[i])}</text><text x="${x+an/2}" y="${alto+41}" text-anchor="middle" font-size="13" style="fill:var(--ink2)">${mes(k)}</text></g>`}).join('')}<line x1="0" x2="${w}" y1="${22+alto}" y2="${22+alto}" stroke="var(--line)"/></svg>`}
+
+function pintar(){
+ calcular();const dentro=D.total-D.fuera,hoy=new Date(D.corte+'T12:00:00'),mesesF=Math.max(1,(new Date('2027-10-31T12:00:00')-hoy)/2629800000),falta=Math.max(0,CONFIG.meta-dentro);
+ const grupos=k=>urb().filter(z=>z.lec===k).sort((a,b)=>k==='recuperar'||k==='probar'?b.hab-a.hab:b.ap-a.ap);
+ const li=(z,t)=>`<li><b>Zona ${z.z}</b> (${NOMZ[z.z]}): ${t}</li>`;
+ const caja=(k,f)=>`<div style="--k:${LECT[k].c}"><h3 style="margin-top:0">${LECT[k].t}</h3><p class="nota">${LECT[k].d}</p><ul>${grupos(k).map(z=>li(z,f(z))).join('')||'<li>Ninguna zona por ahora.</li>'}</ul></div>`;
+ const maxD=Math.max(...urb().map(z=>z.d)),maxM=Math.max(...urb().map(z=>z.pm));
+ const mk=Object.keys(D.meses).filter(k=>/^\d/.test(k)).sort();
+ const conf=PUESTOS.slice().sort((a,b)=>b.m-a.m).slice(0,12);
+ const cal=[['Con autorización de datos',D.autorizan],['Con puesto de votación',D.conPuesto],['Con cédula válida',D.total-D.sinCedula],['Con barrio ubicado en el mapa',D.total-D.fuera-D.sinBarrio-D.sinUbicar],['Sin nada pendiente por revisar',D.total-D.porRevisar]];
+ $('#app').innerHTML=`
+<header><h1>Tablero de la campaña</h1><span class="nota">Datos al ${dia(D.corte)}${D.hora?', '+esc(D.hora):''}${window.PRUEBA?' · vista previa':''}</span></header>
+<section class="tiles">
+<div class="tile"><b>${num(D.total)}</b><span>personas registradas</span><span>${num(dentro)} sin contar ${num(D.fuera)} que figuran fuera de Envigado</span></div>
+<div class="tile"><b>${num(dentro/CONFIG.meta*100)} %</b><span>de la meta propuesta de ${num(CONFIG.meta)}</span><div class="prog"><i style="width:${Math.min(100,dentro/CONFIG.meta*100)}%"></i></div></div>
+<div class="tile"><b>${num(Math.ceil(falta/mesesF))}</b><span>apoyos nuevos al mes para llegar</span><span>faltan ${num(falta)} en ${num(mesesF)} meses</span></div>
+<div class="tile"><b>2.948</b><span>votos del último liberal que entró en 2023</span><span>Mora sacó 2.800, 148 menos</span></div>
+</section>
+<section class="card"><h2>Dónde poner énfasis</h2><p class="sub">Cada zona urbana se compara con el promedio en dos cosas: los apoyos de la base y el voto a Mora en 2023.</p>
+<div class="foco">${caja('recuperar',z=>`${num(z.m)} votos por Mora en sus puestos y solo ${num(z.ap)} apoyos hoy.`)}${caja('cuidar',z=>`${num(z.ap)} apoyos y ${num(z.m)} votos por Mora en 2023.`)}${caja('convertir',z=>`${num(z.ap)} apoyos y ${num(z.pm,1)} % de voto a Mora.`)}</div>
+${grupos('probar').length?`<p class="nota" style="margin-top:12px"><b>Probar con pocos líderes:</b> ${grupos('probar').map(z=>`zona ${z.z} (${NOMZ[z.z]}), ${num(z.ap)} apoyos y ${num(z.m)} votos`).join('; ')}.</p>`:''}<h3 style="margin-top:16px">Barrios con más gente por alcanzar</h3><p class="nota">Barrios por debajo del promedio urbano, ordenados por los apoyos que les faltan para igualarlo.</p>${(()=>{const r=BARRIOS.filter(b=>URB.includes(b.z)).map(b=>({...b,n:D.barrios[b.b]||0})).map(b=>({...b,g:Math.round(b.hab*Z.P.ap/1000-Math.max(0,b.n))})).filter(b=>b.g>0).sort((a,b)=>b.g-a.g).slice(0,8);return '<div style="--lw:240px">'+r.map(b=>barra(`${b.b} · zona ${b.z}`,[[b.g,'var(--c1)']],r[0].g,num(b.g),`${b.b}\n${num(b.hab)} habitantes, ${fila(b.n)} apoyos\nLe faltan unos ${num(b.g)} para igualar el promedio`)).join('')+'</div>'})()}</section>
+<section class="card"><h2>Mapa de Envigado</h2><p class="sub">La base muestra dónde vive la gente y los votos de 2023 muestran dónde votó. No siempre es la misma zona, así que la comparación es aproximada.</p>
+<div class="seg" id="capas">${Object.keys(CAPAS).map(c=>`<button data-c="${c}">${CAPAS[c].n}</button>`).join('')}</div>
+<div class="gm"><div><div id="mapa"></div><div class="ley" id="leymapa"></div><div class="seg" id="vistas" style="margin-top:10px"><button data-v="urbana">Zona urbana</button><button data-v="todo">Con veredas</button></div></div><div id="detalle"></div></div></section>
+<section class="card"><h2>Base de hoy y voto de 2023 por zona</h2><p class="sub">Promedio urbano: ${num(Z.P.ap,1)} apoyos por cada 1.000 habitantes y ${num(Z.P.m,1)} % de voto a Mora.</p>
+<div class="g2" style="--lw:240px"><div><h3>Apoyos por cada 1.000 habitantes</h3>${urb().sort((a,b)=>b.d-a.d).map(z=>barra(`Zona ${z.z} · ${NOMZ[z.z]}`,[[z.d,'var(--c1)']],maxD,num(z.d,1),`Zona ${z.z}: ${num(z.ap)} apoyos, ${num(z.hab)} habitantes`)).join('')}</div>
+<div><h3>Voto a Mora en 2023, % de los válidos</h3>${urb().sort((a,b)=>b.pm-a.pm).map(z=>barra(`Zona ${z.z} · ${NOMZ[z.z]}`,[[z.pm,'var(--c2)']],maxM,num(z.pm,1),`Zona ${z.z}: ${num(z.m)} votos por Mora de ${num(z.v)} válidos`)).join('')}</div></div>
+<details style="margin-top:14px"><summary>Ver la tabla completa</summary><div class="wrap"><table><tr><th>Zona</th><th>Habitantes</th><th>Apoyos</th><th>Por 1.000 hab.</th><th>Votos Mora</th><th>% Mora</th><th>Votos liberales</th><th class="iz">Lectura</th></tr>
+${Object.keys(NOMZ).map(k=>Z[k]).map(z=>`<tr><td>${z.z} · ${NOMZ[z.z]}</td><td>${num(z.hab)}</td><td>${z.mask?'1 a 4':num(z.ap)}</td><td>${z.mask||z.z===1?'':num(z.d,1)}</td><td>${z.v?num(z.m):''}</td><td>${z.v?num(z.pm,1):''}</td><td>${z.v?num(z.l):''}</td><td class="iz">${z.lec?LECT[z.lec].t:''}</td></tr>`).join('')}</table></div></details></section>
+<div class="g2"><section class="card"><h2>Líderes más fuertes</h2><p class="sub">Los 15 con más personas en la base.</p><div class="seg" id="modol"><button data-m="d">Apoyos directos</button><button data-m="red">Toda su red</button></div><div id="lid"></div><div class="ley" id="leylid"></div><p class="nota" id="notalid" style="margin-top:10px"></p></section>
+<div><section class="card"><h2>Líderes más activos</h2><p class="sub">Apoyos registrados en los últimos 30 días.</p><div id="rec"></div></section>
+<section class="card"><h2>Puestos donde más votaron por Mora</h2><p class="sub">Concejo 2023, los 12 primeros.</p>${conf.map(p=>barra(p.n,[[p.m,'var(--c2)']],conf[0].m,num(p.m),`${p.n}\nZona ${p.z}\n${num(p.m)} votos, ${num(p.m/p.v*100,1)} % de los válidos`)).join('')}</section></div></div>
+<div class="g2"><section class="card"><h2>Apoyos registrados por mes</h2><p class="sub">Según la fecha de registro. Solo aparecen los meses con registros.</p>${mk.length?columnas(mk,mk.map(k=>D.meses[k])):''}</section>
+<section class="card"><h2>Asistencia a reuniones</h2><p class="sub">Personas anotadas en las planillas. Si alguien fue a varias, cuenta en cada una.</p>${(()=>{const r=[...D.reuniones].reverse().slice(0,14),m=Math.max(...r.map(x=>x.n));return r.map(x=>barra(`${dia(x.f)} · ${x.lugar}`,[[x.n,'var(--c1)']],m,num(x.n),`${x.lugar}\n${dia(x.f)}\n${num(x.n)} asistentes`)).join('')})()}</section></div>
+<section class="card" style="--lw:230px"><h2>Qué tan completa está la base</h2><p class="sub">Sin puesto de votación no se puede saber cuántos de estos apoyos votan en Envigado.</p>${cal.map(([n,v])=>barra(n,[[v,'var(--c1)']],D.total,num(v/D.total*100)+' %',`${n}: ${num(v)} de ${num(D.total)}`)).join('')}</section>
+<section class="card nota"><h2 style="color:var(--ink)">Cómo leer estos datos</h2>
+<p>Los apoyos por zona excluyen a ${num(D.fuera)} personas que figuran fuera de Envigado, ${num(D.sinBarrio)} sin barrio y ${num(D.sinUbicar)} con un barrio que no está en el plano oficial.</p>
+<p>Los votos son los del Concejo de 2023, sumados por puesto a partir de los datos de la Registraduría y sin cotejar con el acta E-26. Cada puesto se asignó a la zona municipal donde queda; dos tienen ubicación aproximada. Los habitantes son los que publicó la Alcaldía con información de 2023. Señorial no es un barrio del plano oficial: suma en la zona 7 y puede quedar dentro de Loma del Barro.</p>
+<p>Los barrios con menos de cinco apoyos aparecen como “1 a 4” para no señalar a nadie.</p></section>`;
+ document.querySelectorAll('#capas button').forEach(b=>b.onclick=()=>{capa=b.dataset.c;mapa()});
+ document.querySelectorAll('#vistas button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;mapa()});
+ document.querySelectorAll('#modol button').forEach(b=>b.onclick=()=>{modoL=b.dataset.m;lideres()});
+ mapa();detalle();lideres()}
+
+function aviso(t,p,re){$('#app').innerHTML=`<div class="aviso"><h1>${esc(t)}</h1><p class="nota" style="margin-top:10px">${esc(p)}</p>${re?'<div class="seg"><button id="re">Intentar de nuevo</button></div>':''}</div>`;if(re)$('#re').onclick=cargar}
+async function cargar(){
+ clearTimeout(timer);
+ if(window.PRUEBA){D=window.PRUEBA;pintar();return}
+ const k=new URLSearchParams(location.hash.slice(1)).get('k');
+ if(!k){aviso('Este tablero necesita su enlace completo','Pide el enlace a la persona que lo administra.');return}
+ try{
+  const r=await fetch(CONFIG.api,{method:'POST',body:k}),j=await r.json();
+  if(j.error==='clave'){aviso('Este enlace ya no sirve','Pide el enlace nuevo a la persona que administra el tablero.');return}
+  if(j.error)throw new Error(j.error);
+  const y=scrollY,igual=D&&JSON.stringify({...D,hora:0})===JSON.stringify({...j,hora:0});
+  if(!igual){D=j;pintar();scrollTo(0,y)}
+ }catch(e){if(!D)aviso('No se pudieron cargar los datos',e.message&&/columna/i.test(e.message)?'La hoja cambió de forma. '+e.message+'.':'Revisa la conexión a internet e intenta de nuevo.',true)}
+ timer=setTimeout(cargar,5*60*1000)}
+addEventListener('hashchange',()=>{D=null;cargar()});
+cargar();
+</script>
+</body>
+</html>
